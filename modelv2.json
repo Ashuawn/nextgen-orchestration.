@@ -1,0 +1,202 @@
+{
+  "signalSource": {
+    "namespace": "com.cylance.edr",
+    "name": "Cylance EDR",
+    "description": "Signal provider for Cylance endpoint events",
+    "version": "1.0",
+    "metadata": {
+      "repository": "",
+      "vendor": "BlackBerry",
+      "repo_url" : {},
+      "version":"1.0"
+    },
+
+    "signals": [
+      {
+        "id": "FileCreated",
+        "name": "File Created",
+        "version": "1.0",
+
+        "resourceContract": [
+          "tenantId",
+          "hostname",
+          "filePath",
+          "sha256"
+        ],
+
+        "generatedHypotheses": [
+          {
+            "resource": "ResourceType.File",
+            "relationship": "FileCreated_ObjectAttribute",
+            "hypothesis": "UnsignedExecutable",
+            "action": "HypothesisAction.Create"
+          },
+          {
+            "resource": "ResourceType.File",
+            "relationship": "FileCreated_DBLookup",
+            "hypothesis": "KnownMalware",
+            "action": "HypothesisAction.Create"
+          }
+        ]
+      },
+
+      {
+        "id": "ProcessExited",
+        "name": "Process Exited",
+        "version": "1.0",
+
+        "resourceContract": [
+          "tenantId",
+          "hostname",
+          "processId",
+          "parentProcessId"
+        ],
+
+        "generatedHypotheses": [
+          {
+            "resource": "ResourceType.Process",
+            "relationship": "ProcessExit_Hypothesis",
+            "hypothesis": "ProcessLifecycleCompleted",
+            "action": "HypothesisAction.Update"
+          }
+        ]
+      }
+    ]
+  },
+
+  "hypotheses": [
+    {
+      "namespace": "com.security.hypothesis",
+      "name": "UnsignedExecutable",
+
+      "timeWindow": "HypothesisTimeWindow.Hour1",
+
+      "uiMetadata": {
+        "displayName": "Unsigned Executable",
+        "shape": "oval",
+        "color": "blue",
+        "size": "medium"
+      }
+    },
+
+    {
+      "namespace": "com.security.hypothesis",
+      "name": "KnownMalware",
+
+      "timeWindow": "HypothesisTimeWindow.Day1",
+
+      "uiMetadata": {
+        "displayName": "Known Malware",
+        "shape": "oval",
+        "color": "red",
+        "size": "medium"
+      }
+    },
+
+    {
+      "namespace": "com.security.hypothesis",
+      "name": "ProcessLifecycleCompleted",
+
+      "timeWindow": "HypothesisTimeWindow.Minutes10",
+
+      "uiMetadata": {
+        "displayName": "Process Lifecycle Completed",
+        "shape": "oval",
+        "color": "green",
+        "size": "medium"
+      }
+    }
+  ],
+
+  "relationships": [
+    {
+      "id": "FileCreated_ObjectAttribute",
+
+      "signal": "FileCreated",
+
+      "relationshipType": "RelationshipType.SignalToHypothesis",
+
+      "relationMode": "RelationMode.ObjectAttribute",
+
+      "configuration": {
+        "expression": "file.signature == 'Unsigned'"
+      }
+    },
+
+    {
+      "id": "FileCreated_DBLookup",
+
+      "signal": "FileCreated",
+
+      "relationshipType": "RelationshipType.SignalToHypothesis",
+
+      "relationMode": "RelationMode.ExternalDB",
+
+      "configuration": {
+        "connection": "ThreatIntelDB",
+        "query": "SELECT COUNT(*) FROM MalwareHash WHERE sha256=:sha256"
+      }
+    },
+
+    {
+      "id": "ProcessExit_Hypothesis",
+
+      "signal": "ProcessExited",
+
+      "relationshipType": "RelationshipType.SignalToHypothesis",
+
+      "relationMode": "RelationMode.ExistingHypothesis",
+
+      "configuration": {
+        "expression": "Hypothesis.Name == 'ProcessStarted'"
+      }
+    }
+  ],
+
+  "enums": {
+
+    "HypothesisAction": {
+      "Create": "create",
+      "Update": "update",
+      "Close": "close",
+      "Expire": "expire",
+      "Mature": "mature",
+      "Conclude": "conclude"
+    },
+
+    "HypothesisTimeWindow": {
+      "Never": "never",
+      "Minutes10": "10m",
+      "Hour1": "1h",
+      "Day1": "1d"
+    },
+
+    "RelationshipType": {
+      "SignalToHypothesis": "signalToHypothesis",
+      "HypothesisToHypothesis": "hypothesisToHypothesis",
+      "MergeIntoExisting": "mergeIntoExisting",
+      "MergeIntoNew": "mergeIntoNew"
+    },
+
+    "RelationMode": {
+      "ObjectAttribute": "objectAttribute",
+      "ExistingHypothesis": "existingHypothesis",
+      "ExternalDB": "externalDb",
+      "ExternalREST": "externalRest",
+      "ExternalURL": "externalUrl",
+      "ExternalMCP": "externalMcp"
+    },
+
+    "ResourceType": {
+      "File": "file",
+      "Process": "process",
+      "ParentProcess": "parentProcess",
+      "InitiatingProcess": "initiatingProcess",
+      "Host": "host",
+      "Device": "device",
+      "IPAddress": "ipAddress",
+      "URL": "url",
+      "User": "user"
+    }
+  }
+}

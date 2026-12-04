@@ -1,0 +1,480 @@
+{
+  "nodes": [
+    {
+      "id": "x-mitre-tactic--2558fd61-8c75-4730-94c4-11926db2a263",
+      "data": {
+        "label": "Credential Access",
+        "nodeType": "tactic",
+        "shortname": "credential-access",
+        "description": "The adversary is trying to steal account names and passwords.\n\nCredential Access consists of techniques for stealing credentials like account names and passwords. Techniques used to get credentials in"
+      }
+    },
+    {
+      "id": "x-mitre-tactic--43c49635-f2fa-44f2-92b9-0ee980bbf4ef",
+      "data": {
+        "label": "Defense Impairment",
+        "nodeType": "tactic",
+        "shortname": "defense-impairment",
+        "description": "The adversary is trying to break security mechanisms, pipelines, and tooling so defenders can’t see or trust what’s happening.\n\nDefense Impairment consists of techniques that degrade, disable, or unde"
+      }
+    },
+    {
+      "id": "x-mitre-tactic--4ca45d45-df4d-4613-8980-bac22d278fa5",
+      "data": {
+        "label": "Execution",
+        "nodeType": "tactic",
+        "shortname": "execution",
+        "description": "The adversary is trying to run malicious code.\n\nExecution consists of techniques that result in adversary-controlled code running on a local or remote system. Techniques that run malicious code are of"
+      }
+    },
+    {
+      "id": "x-mitre-tactic--5569339b-94c2-49ee-afb3-2222936582c8",
+      "data": {
+        "label": "Impact",
+        "nodeType": "tactic",
+        "shortname": "impact",
+        "description": "The adversary is trying to manipulate, interrupt, or destroy your systems and data.\n \nImpact consists of techniques that adversaries use to disrupt availability or compromise integrity by manipulating"
+      }
+    },
+    {
+      "id": "x-mitre-tactic--5bc1d813-693e-4823-9961-abf9af4b0e92",
+      "data": {
+        "label": "Persistence",
+        "nodeType": "tactic",
+        "shortname": "persistence",
+        "description": "The adversary is trying to maintain their foothold.\n\nPersistence consists of techniques that adversaries use to keep access to systems across restarts, changed credentials, and other interruptions tha"
+      }
+    },
+    {
+      "id": "x-mitre-tactic--5e29b093-294e-49e9-a803-dab3d73b77dd",
+      "data": {
+        "label": "Privilege Escalation",
+        "nodeType": "tactic",
+        "shortname": "privilege-escalation",
+        "description": "The adversary is trying to gain higher-level permissions.\n\nPrivilege Escalation consists of techniques that adversaries use to gain higher-level permissions on a system or network. Adversaries can oft"
+      }
+    },
+    {
+      "id": "x-mitre-tactic--7141578b-e50b-4dcc-bfa4-08a8dd689e9e",
+      "data": {
+        "label": "Lateral Movement",
+        "nodeType": "tactic",
+        "shortname": "lateral-movement",
+        "description": "The adversary is trying to move through your environment.\n\nLateral Movement consists of techniques that adversaries use to enter and control remote systems on a network. Following through on their pri"
+      }
+    },
+    {
+      "id": "x-mitre-tactic--78b23412-0651-46d7-a540-170a1ce8bd5a",
+      "data": {
+        "label": "Stealth",
+        "nodeType": "tactic",
+        "shortname": "stealth",
+        "description": "The adversary is trying to hide and conceal their actions, appearing as normal behavior.\n\nStealth consists of techniques that reduce the likelihood of detection by blending in with legitimate activity"
+      }
+    },
+    {
+      "id": "x-mitre-tactic--9a4e74ab-5008-408c-84bf-a10dfbc53462",
+      "data": {
+        "label": "Exfiltration",
+        "nodeType": "tactic",
+        "shortname": "exfiltration",
+        "description": "The adversary is trying to steal data.\n\nExfiltration consists of techniques that adversaries may use to steal data from your network. Once they’ve collected data, adversaries often package it to avoid"
+      }
+    },
+    {
+      "id": "x-mitre-tactic--c17c5845-175e-4421-9713-829d0573dbc9",
+      "data": {
+        "label": "Discovery",
+        "nodeType": "tactic",
+        "shortname": "discovery",
+        "description": "The adversary is trying to figure out your environment.\n\nDiscovery consists of techniques an adversary may use to gain knowledge about the system and internal network. These techniques help adversarie"
+      }
+    },
+    {
+      "id": "x-mitre-tactic--d108ce10-2419-4cf9-a774-46161d6c6cfe",
+      "data": {
+        "label": "Collection",
+        "nodeType": "tactic",
+        "shortname": "collection",
+        "description": "The adversary is trying to gather data of interest to their goal.\n\nCollection consists of techniques adversaries may use to gather information and the sources information is collected from that are re"
+      }
+    },
+    {
+      "id": "x-mitre-tactic--d679bca2-e57d-4935-8650-8031c87a4400",
+      "data": {
+        "label": "Resource Development",
+        "nodeType": "tactic",
+        "shortname": "resource-development",
+        "description": "The adversary is trying to establish resources they can use to support operations.\n\nResource Development consists of techniques that involve adversaries creating, purchasing, or compromising/stealing "
+      }
+    },
+    {
+      "id": "x-mitre-tactic--daa4cbb1-b4f4-4723-a824-7f1efd6e0592",
+      "data": {
+        "label": "Reconnaissance",
+        "nodeType": "tactic",
+        "shortname": "reconnaissance",
+        "description": "The adversary is trying to gather information they can use to plan future operations.\n\nReconnaissance consists of techniques that involve adversaries actively or passively gathering information that c"
+      }
+    },
+    {
+      "id": "x-mitre-tactic--f72804c5-f15a-449e-a5da-2eecd181f813",
+      "data": {
+        "label": "Command and Control",
+        "nodeType": "tactic",
+        "shortname": "command-and-control",
+        "description": "The adversary is trying to communicate with compromised systems to control them.\n\nCommand and Control consists of techniques that adversaries may use to communicate with systems under their control wi"
+      }
+    },
+    {
+      "id": "x-mitre-tactic--ffd5bcee-6e16-4dd2-8eca-7b3beedf33ca",
+      "data": {
+        "label": "Initial Access",
+        "nodeType": "tactic",
+        "shortname": "initial-access",
+        "description": "The adversary is trying to get into your network.\n\nInitial Access consists of techniques that use various entry vectors to gain their initial foothold within a network. Techniques used to gain a footh"
+      }
+    },
+    {
+      "id": "attack-pattern--01a5a209-b94c-450b-b7f9-946497d91055",
+      "data": {
+        "label": "Windows Management Instrumentation",
+        "nodeType": "technique",
+        "externalId": "T1047",
+        "platforms": [
+          "Windows"
+        ],
+        "description": "Adversaries may abuse Windows Management Instrumentation (WMI) to execute malicious commands and payloads. WMI is designed for programmers and is the infrastructure for management data and operations "
+      }
+    },
+    {
+      "id": "attack-pattern--01c9b54f-c04e-41ba-b0c3-cfe784b3a463",
+      "data": {
+        "label": "Exploitation for Defense Impairment",
+        "nodeType": "technique",
+        "externalId": "T1687",
+        "platforms": [
+          "IaaS",
+          "Linux",
+          "macOS",
+          "SaaS",
+          "Windows"
+        ],
+        "description": "Adversaries may exploit vulnerabilities in security software, infrastructure, or defensive components to degrade, disable, or otherwise continue to impair their ability to prevent, detect, or respond "
+      }
+    },
+    {
+      "id": "attack-pattern--0259baeb-9f63-4c69-bf10-eb038c390688",
+      "data": {
+        "label": "Screen Capture",
+        "nodeType": "technique",
+        "externalId": "T1113",
+        "platforms": [
+          "Linux",
+          "macOS",
+          "Windows"
+        ],
+        "description": "Adversaries may attempt to take screen captures of the desktop to gather information over the course of an operation. Screen capturing functionality may be included as a feature of a remote access too"
+      }
+    },
+    {
+      "id": "attack-pattern--03259939-0b57-482f-8eb5-87c0e0d54334",
+      "data": {
+        "label": "Boot or Logon Initialization Scripts",
+        "nodeType": "technique",
+        "externalId": "T1037",
+        "platforms": [
+          "ESXi",
+          "Linux",
+          "macOS",
+          "Network Devices",
+          "Windows"
+        ],
+        "description": "Adversaries may use scripts automatically executed at boot or logon initialization to establish persistence.(Citation: Mandiant APT29 Eye Spy Email Nov 22)(Citation: Anomali Rocke March 2019) Initiali"
+      }
+    },
+    {
+      "id": "attack-pattern--035bb001-ab69-4a0b-9f6c-2de8b09e1b9d",
+      "data": {
+        "label": "Adversary-in-the-Middle",
+        "nodeType": "technique",
+        "externalId": "T1557",
+        "platforms": [
+          "Linux",
+          "macOS",
+          "Network Devices",
+          "Windows"
+        ],
+        "description": "Adversaries may attempt to position themselves between two or more networked devices using an adversary-in-the-middle (AiTM) technique to support follow-on behaviors such as [Network Sniffing](https:/"
+      }
+    },
+    {
+      "id": "attack-pattern--03d7999c-1f4c-42cc-8373-e7690d318104",
+      "data": {
+        "label": "System Owner/User Discovery",
+        "nodeType": "technique",
+        "externalId": "T1033",
+        "platforms": [
+          "Linux",
+          "macOS",
+          "Network Devices",
+          "Windows"
+        ],
+        "description": "Adversaries may attempt to identify the primary user, currently logged in user, set of users that commonly uses a system, or whether a user is actively using the system. They may do this, for example,"
+      }
+    },
+    {
+      "id": "attack-pattern--0458aab9-ad42-4eac-9e22-706a95bafee2",
+      "data": {
+        "label": "Acquire Infrastructure",
+        "nodeType": "technique",
+        "externalId": "T1583",
+        "platforms": [
+          "PRE"
+        ],
+        "description": "Adversaries may buy, lease, rent, or obtain infrastructure that can be used during targeting. A wide variety of infrastructure exists for hosting and orchestrating adversary operations. Infrastructure"
+      }
+    },
+    {
+      "id": "attack-pattern--0470e792-32f8-46b0-a351-652bc35e9336",
+      "data": {
+        "label": "Container and Resource Discovery",
+        "nodeType": "technique",
+        "externalId": "T1613",
+        "platforms": [
+          "Containers"
+        ],
+        "description": "Adversaries may attempt to discover containers and other resources that are available within a containers environment. Other resources may include images, deployments, pods, nodes, and other informati"
+      }
+    },
+    {
+      "id": "attack-pattern--09312b1a-c3c6-4b45-9844-3ccc78e5d82f",
+      "data": {
+        "label": "Gather Victim Host Information",
+        "nodeType": "technique",
+        "externalId": "T1592",
+        "platforms": [
+          "PRE"
+        ],
+        "description": "Adversaries may gather information about the victim's hosts that can be used during targeting. Information about hosts may include a variety of details, including administrative data (ex: name, assign"
+      }
+    },
+    {
+      "id": "attack-pattern--0a3ead4e-6d47-4ccb-854c-a6a4f9d96b22",
+      "data": {
+        "label": "OS Credential Dumping",
+        "nodeType": "technique",
+        "externalId": "T1003",
+        "platforms": [
+          "Linux",
+          "macOS",
+          "Windows"
+        ],
+        "description": "Adversaries may attempt to dump credentials to obtain account login and credential material, normally in the form of a hash or a clear text password. Credentials can be obtained from OS caches, memory"
+      }
+    },
+    {
+      "id": "attack-pattern--0a5231ec-41af-4a35-83d0-6bdf11f28c65",
+      "data": {
+        "label": "Shared Modules",
+        "nodeType": "technique",
+        "externalId": "T1129",
+        "platforms": [
+          "Linux",
+          "macOS",
+          "Windows"
+        ],
+        "description": "Adversaries may execute malicious payloads via loading shared modules. Shared modules are executable files that are loaded into processes to provide access to reusable code, such as specific custom fu"
+      }
+    },
+    {
+      "id": "attack-pattern--0ad7bc5c-235a-4048-944b-3b286676cb74",
+      "data": {
+        "label": "Data from Configuration Repository",
+        "nodeType": "technique",
+        "externalId": "T1602",
+        "platforms": [
+          "Network Devices"
+        ],
+        "description": "Adversaries may collect data related to managed devices from configuration repositories. Configuration repositories are used by management systems in order to configure, manage, and control data on re"
+      }
+    },
+    {
+      "id": "attack-pattern--0c8ab3eb-df48-4b9c-ace7-beacaac81cc5",
+      "data": {
+        "label": "Direct Volume Access",
+        "nodeType": "technique",
+        "externalId": "T1006",
+        "platforms": [
+          "Network Devices",
+          "Windows"
+        ],
+        "description": "Adversaries may directly access a volume to bypass file access controls and file system monitoring. Windows allows programs to have direct access to logical volumes. Programs with direct access may re"
+      }
+    },
+    {
+      "id": "attack-pattern--0ce73446-8722-4086-9d43-514f1d0f669e",
+      "data": {
+        "label": "Modify Cloud Resource Hierarchy",
+        "nodeType": "technique",
+        "externalId": "T1666",
+        "platforms": [
+          "IaaS"
+        ],
+        "description": "Adversaries may attempt to modify hierarchical structures in infrastructure-as-a-service (IaaS) environments in order to evade defenses.  \n\nIaaS environments often group resources into a hierarchy, en"
+      }
+    },
+    {
+      "id": "attack-pattern--0f20e3cb-245b-4a61-8a91-2d93f7cb0e9b",
+      "data": {
+        "label": "Rootkit",
+        "nodeType": "technique",
+        "externalId": "T1014",
+        "platforms": [
+          "Linux",
+          "macOS",
+          "Windows"
+        ],
+        "description": "Adversaries may use rootkits to hide the presence of programs, files, network connections, services, drivers, and other system components. Rootkits are programs that hide the existence of malware by i"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge-0",
+      "source": "attack-pattern--01a5a209-b94c-450b-b7f9-946497d91055",
+      "target": "x-mitre-tactic--4ca45d45-df4d-4613-8980-bac22d278fa5",
+      "data": {
+        "label": "uses"
+      }
+    },
+    {
+      "id": "edge-1",
+      "source": "attack-pattern--01c9b54f-c04e-41ba-b0c3-cfe784b3a463",
+      "target": "x-mitre-tactic--43c49635-f2fa-44f2-92b9-0ee980bbf4ef",
+      "data": {
+        "label": "uses"
+      }
+    },
+    {
+      "id": "edge-2",
+      "source": "attack-pattern--0259baeb-9f63-4c69-bf10-eb038c390688",
+      "target": "x-mitre-tactic--d108ce10-2419-4cf9-a774-46161d6c6cfe",
+      "data": {
+        "label": "uses"
+      }
+    },
+    {
+      "id": "edge-3",
+      "source": "attack-pattern--03259939-0b57-482f-8eb5-87c0e0d54334",
+      "target": "x-mitre-tactic--5bc1d813-693e-4823-9961-abf9af4b0e92",
+      "data": {
+        "label": "uses"
+      }
+    },
+    {
+      "id": "edge-4",
+      "source": "attack-pattern--03259939-0b57-482f-8eb5-87c0e0d54334",
+      "target": "x-mitre-tactic--5e29b093-294e-49e9-a803-dab3d73b77dd",
+      "data": {
+        "label": "uses"
+      }
+    },
+    {
+      "id": "edge-5",
+      "source": "attack-pattern--035bb001-ab69-4a0b-9f6c-2de8b09e1b9d",
+      "target": "x-mitre-tactic--2558fd61-8c75-4730-94c4-11926db2a263",
+      "data": {
+        "label": "uses"
+      }
+    },
+    {
+      "id": "edge-6",
+      "source": "attack-pattern--035bb001-ab69-4a0b-9f6c-2de8b09e1b9d",
+      "target": "x-mitre-tactic--d108ce10-2419-4cf9-a774-46161d6c6cfe",
+      "data": {
+        "label": "uses"
+      }
+    },
+    {
+      "id": "edge-7",
+      "source": "attack-pattern--03d7999c-1f4c-42cc-8373-e7690d318104",
+      "target": "x-mitre-tactic--c17c5845-175e-4421-9713-829d0573dbc9",
+      "data": {
+        "label": "uses"
+      }
+    },
+    {
+      "id": "edge-8",
+      "source": "attack-pattern--0458aab9-ad42-4eac-9e22-706a95bafee2",
+      "target": "x-mitre-tactic--d679bca2-e57d-4935-8650-8031c87a4400",
+      "data": {
+        "label": "uses"
+      }
+    },
+    {
+      "id": "edge-9",
+      "source": "attack-pattern--0470e792-32f8-46b0-a351-652bc35e9336",
+      "target": "x-mitre-tactic--c17c5845-175e-4421-9713-829d0573dbc9",
+      "data": {
+        "label": "uses"
+      }
+    },
+    {
+      "id": "edge-10",
+      "source": "attack-pattern--09312b1a-c3c6-4b45-9844-3ccc78e5d82f",
+      "target": "x-mitre-tactic--daa4cbb1-b4f4-4723-a824-7f1efd6e0592",
+      "data": {
+        "label": "uses"
+      }
+    },
+    {
+      "id": "edge-11",
+      "source": "attack-pattern--0a3ead4e-6d47-4ccb-854c-a6a4f9d96b22",
+      "target": "x-mitre-tactic--2558fd61-8c75-4730-94c4-11926db2a263",
+      "data": {
+        "label": "uses"
+      }
+    },
+    {
+      "id": "edge-12",
+      "source": "attack-pattern--0a5231ec-41af-4a35-83d0-6bdf11f28c65",
+      "target": "x-mitre-tactic--4ca45d45-df4d-4613-8980-bac22d278fa5",
+      "data": {
+        "label": "uses"
+      }
+    },
+    {
+      "id": "edge-13",
+      "source": "attack-pattern--0ad7bc5c-235a-4048-944b-3b286676cb74",
+      "target": "x-mitre-tactic--d108ce10-2419-4cf9-a774-46161d6c6cfe",
+      "data": {
+        "label": "uses"
+      }
+    },
+    {
+      "id": "edge-14",
+      "source": "attack-pattern--0c8ab3eb-df48-4b9c-ace7-beacaac81cc5",
+      "target": "x-mitre-tactic--78b23412-0651-46d7-a540-170a1ce8bd5a",
+      "data": {
+        "label": "uses"
+      }
+    },
+    {
+      "id": "edge-15",
+      "source": "attack-pattern--0ce73446-8722-4086-9d43-514f1d0f669e",
+      "target": "x-mitre-tactic--43c49635-f2fa-44f2-92b9-0ee980bbf4ef",
+      "data": {
+        "label": "uses"
+      }
+    },
+    {
+      "id": "edge-16",
+      "source": "attack-pattern--0f20e3cb-245b-4a61-8a91-2d93f7cb0e9b",
+      "target": "x-mitre-tactic--78b23412-0651-46d7-a540-170a1ce8bd5a",
+      "data": {
+        "label": "uses"
+      }
+    }
+  ]
+}

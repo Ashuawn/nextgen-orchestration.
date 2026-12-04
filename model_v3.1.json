@@ -1,0 +1,183 @@
+{
+  "signalSource": {
+    "namespace": "com.cylance.edr",
+    "name": "Cylance EDR",
+    "version": "1.0",
+
+    "signals": [
+      {
+        "id": "FileCreated",
+        "resourceContract": ["tenantId", "hostname", "filePath", "sha256"],
+
+        "generatedHypotheses": [
+          {
+            "hypothesis": "UnsignedExecutable",
+            "action": "HypothesisAction.Create",
+            "resource": "ResourceType.File",
+            "relationship": "FileCreated_ObjectAttribute"
+          },
+          {
+            "hypothesis": "KnownMalware",
+            "action": "HypothesisAction.Create",
+            "resource": "ResourceType.File",
+            "relationship": "FileCreated_DBLookup"
+          }
+        ]
+      },
+
+      {
+        "id": "ProcessExited",
+        "resourceContract": ["tenantId", "hostname", "processId", "parentProcessId"],
+
+        "generatedHypotheses": [
+          {
+            "hypothesis": "ProcessLifecycleCompleted",
+            "action": "HypothesisAction.Update",
+            "resource": "ResourceType.Process",
+            "relationship": "ProcessExit_Hypothesis"
+          }
+        ]
+      }
+    ]
+  },
+
+  "hypotheses": [
+    {
+      "name": "UnsignedExecutable",
+      "namespace": "com.security.hypothesis",
+      "timeWindow": "HypothesisTimeWindow.Hour1"
+    },
+    {
+      "name": "KnownMalware",
+      "namespace": "com.security.hypothesis",
+      "timeWindow": "HypothesisTimeWindow.Day1"
+    },
+    {
+      "name": "ProcessLifecycleCompleted",
+      "namespace": "com.security.hypothesis",
+      "timeWindow": "HypothesisTimeWindow.Minutes10"
+    }
+  ],
+
+  "relationships": [
+    {
+      "id": "FileCreated_ObjectAttribute",
+      "signal": "FileCreated",
+      "relationshipType": "RelationshipType.SignalToHypothesis",
+      "relationMode": "RelationMode.ObjectAttribute",
+
+      "configuration": {
+        "expression": "file.signature == 'Unsigned'"
+      }
+    },
+
+    {
+      "id": "FileCreated_DBLookup",
+      "signal": "FileCreated",
+      "relationMode": "RelationMode.ExternalDB",
+      "relationshipType": "RelationshipType.SignalToHypothesis",
+
+      "configuration": {
+        "connection": "ThreatIntelDB",
+        "query": "SELECT COUNT(*) FROM MalwareHash WHERE sha256=:sha256"
+      }
+    },
+
+    {
+      "id": "ProcessExit_Hypothesis",
+      "signal": "ProcessExited",
+      "relationMode": "RelationMode.ExistingHypothesis",
+      "relationshipType": "RelationshipType.SignalToHypothesis",
+
+      "configuration": {
+        "expression": "Hypothesis.Name == 'ProcessStarted'"
+      }
+    }
+  ],
+
+  "causalLinks": [
+    {
+      "sourceEntityType": "ResourceType.File",
+      "sourceId": "sha256:abc123",
+
+      "targetEntityType": "ResourceType.Process",
+      "targetId": "pid:4567",
+
+      "causalType": "FileExecutedProcess",
+      "confidence": 0.95,
+
+      "evidence": [
+        "process lineage match",
+        "file execution trace",
+        "parent-child process correlation"
+      ]
+    },
+
+    {
+      "sourceEntityType": "ResourceType.Process",
+      "sourceId": "pid:4567",
+
+      "targetEntityType": "ResourceType.MemoryEvent",
+      "targetId": "mem:7788",
+
+      "causalType": "ProcessTriggeredMemoryViolation",
+      "confidence": 0.9,
+
+      "evidence": [
+        "same PID correlation",
+        "memory access anomaly",
+        "exploit signature detected"
+      ]
+    }
+  ],
+
+  "enums": {
+    "HypothesisAction": {
+      "Create": "create",
+      "Update": "update",
+      "Close": "close",
+      "Expire": "expire",
+      "Mature": "mature",
+      "Conclude": "conclude"
+    },
+
+    "HypothesisTimeWindow": {
+      "Never": "never",
+      "Minutes10": "10m",
+      "Hour1": "1h",
+      "Day1": "1d"
+    },
+
+    "RelationshipType": {
+      "SignalToHypothesis": "signalToHypothesis",
+      "HypothesisToHypothesis": "hypothesisToHypothesis",
+      "MergeIntoExisting": "mergeIntoExisting",
+      "MergeIntoNew": "mergeIntoNew"
+    },
+
+    "RelationMode": {
+      "ObjectAttribute": "objectAttribute",
+      "ExistingHypothesis": "existingHypothesis",
+      "ExternalDB": "externalDb",
+      "ExternalREST": "externalRest",
+      "ExternalURL": "externalUrl",
+      "ExternalMCP": "externalMcp"
+    },
+
+    "ResourceType": {
+      "File": "file",
+      "Process": "process",
+      "MemoryEvent": "memoryEvent",
+      "User": "user",
+      "Host": "host",
+      "Device": "device",
+      "IPAddress": "ipAddress",
+      "URL": "url"
+    },
+
+    "CausalType": {
+      "FileExecutedProcess": "fileExecutedProcess",
+      "ProcessTriggeredMemoryViolation": "processTriggeredMemoryViolation"
+    }
+  }
+}

@@ -1,0 +1,275 @@
+{
+  "signalSource": {
+    "namespace": "event",
+    "name": "Generic Detection Signals",
+    "version": "1.0",
+
+    "signals": [
+      {
+        "id": "FILE_THREAT_EXECUTION",
+        "signal": "event.file",
+        "resource": "ResourceType.File",
+        "category": "Execution",
+
+        "resourceContract": [
+          "device",
+          "user",
+          "sha256",
+          "path"
+        ],
+
+        "generatedHypotheses": [
+          {
+            "hypothesis": "FILE_EXECUTION_AFTER_THREAT",
+            "relationship": "REL_FILE_THREAT_EXECUTION",
+            "action": "HypothesisAction.Create"
+          }
+        ]
+      },
+
+      {
+        "id": "FILE_STAGING_DOWNLOAD",
+        "signal": "event.file",
+        "resource": "ResourceType.File",
+        "category": "Ingress",
+
+        "generatedHypotheses": [
+          {
+            "hypothesis": "FILE_RISKY_DOWNLOAD",
+            "relationship": "REL_FILE_DOWNLOAD",
+            "action": "HypothesisAction.Create"
+          }
+        ]
+      },
+
+      {
+        "id": "PROCESS_CRASH_AFTER_THREAT",
+        "signal": "event.process",
+        "resource": "ResourceType.Process",
+        "category": "Stability",
+
+        "generatedHypotheses": [
+          {
+            "hypothesis": "PROCESS_ABNORMAL_EXIT_AFTER_THREAT",
+            "relationship": "REL_PROCESS_EXIT",
+            "action": "HypothesisAction.Mature"
+          }
+        ]
+      },
+
+      {
+        "id": "MEMORY_EXPLOIT_BLOCKED",
+        "signal": "event.memory_protection",
+        "resource": "ResourceType.Process",
+        "category": "Defense",
+
+        "generatedHypotheses": [
+          {
+            "hypothesis": "MEMORY_VIOLATION_BLOCKED",
+            "relationship": "REL_MEMORY_BLOCKED",
+            "action": "HypothesisAction.Mature"
+          }
+        ]
+      },
+
+      {
+        "id": "FILE_MEMORY_MAPPING_BLOCKED",
+        "signal": "event.file+event.memory_protection",
+        "resource": "ResourceType.File",
+        "category": "Execution",
+
+        "generatedHypotheses": [
+          {
+            "hypothesis": "MEMORY_MAP_BLOCKED_AFTER_THREAT",
+            "relationship": "REL_FILE_MEMORY_BLOCKED",
+            "action": "HypothesisAction.Mature"
+          }
+        ]
+      },
+
+      {
+        "id": "KILLCHAIN_EXEC_TO_MEMORY",
+        "signal": "event.file+event.process+event.memory_protection",
+        "resource": "ResourceType.Process",
+        "category": "KillChain",
+
+        "generatedHypotheses": [
+          {
+            "hypothesis": "MULTI_HOP_THREAT_EXEC_MEMORY",
+            "relationship": "REL_KILLCHAIN_EXEC_MEMORY",
+            "action": "HypothesisAction.Mature"
+          }
+        ]
+      }
+    ]
+  },
+
+  "relationships": [
+
+    {
+      "id": "REL_FILE_THREAT_EXECUTION",
+      "relationshipType": "RelationshipType.SignalToHypothesis",
+      "relationMode": "RelationMode.ObjectAttribute",
+
+      "description": "ThreatDetected -> (Opened | Loaded | Started)",
+
+      "validationCategory": "VAL_INTERNAL_DEVICE_DETERMINISTIC_ID_MATCH",
+
+      "configuration": {
+        "expression": "sha_or_path_match(device, sha256)"
+      }
+    },
+
+    {
+      "id": "REL_FILE_DOWNLOAD",
+
+      "relationshipType": "RelationshipType.SignalToHypothesis",
+
+      "relationMode": "RelationMode.ExternalURL",
+
+      "validationCategory": "VAL_EXTERNAL_GLOBAL_HEURISTIC_THREAT_INTEL",
+
+      "configuration": {
+        "lookup": "VirusTotal",
+        "expression": "sha_lookup(virustotal) && device && user"
+      }
+    },
+
+    {
+      "id": "REL_PROCESS_EXIT",
+
+      "relationshipType": "RelationshipType.SignalToHypothesis",
+
+      "relationMode": "RelationMode.ObjectAttribute",
+
+      "validationCategory": "VAL_INTERNAL_DEVICE_DETERMINISTIC_ID_MATCH",
+
+      "configuration": {
+        "expression": "process_identity_match(device,pid,start)"
+      }
+    },
+
+    {
+      "id": "REL_MEMORY_BLOCKED",
+
+      "relationshipType": "RelationshipType.SignalToHypothesis",
+
+      "relationMode": "RelationMode.ObjectAttribute",
+
+      "validationCategory": "VAL_HYBRID_TENANT_HEURISTIC_CORROBORATION",
+
+      "configuration": {
+        "expression": "violation_type + process_reputation"
+      }
+    },
+
+    {
+      "id": "REL_FILE_MEMORY_BLOCKED",
+
+      "relationshipType": "RelationshipType.SignalToHypothesis",
+
+      "relationMode": "RelationMode.ObjectAttribute",
+
+      "timeWindow": "HypothesisTimeWindow.Minutes15",
+
+      "validationCategory": "VAL_INTERNAL_TENANT_DETERMINISTIC_ENTITY_MATCH",
+
+      "configuration": {
+        "expression": "sha256_or_process_file_match"
+      }
+    },
+
+    {
+      "id": "REL_KILLCHAIN_EXEC_MEMORY",
+
+      "relationshipType": "RelationshipType.MultiHop",
+
+      "relationMode": "RelationMode.ObjectAttribute",
+
+      "validationCategory": "VAL_INTERNAL_TENANT_DETERMINISTIC_ENTITY_MATCH",
+
+      "configuration": {
+        "expression": "multi_hop(device,process,sha)"
+      }
+    }
+  ],
+
+  "hypotheses": [
+
+    {
+      "name": "FILE_EXECUTION_AFTER_THREAT",
+      "timeWindow": "HypothesisTimeWindow.Hour1"
+    },
+
+    {
+      "name": "FILE_RISKY_DOWNLOAD",
+      "timeWindow": "HypothesisTimeWindow.Hour1"
+    },
+
+    {
+      "name": "PROCESS_ABNORMAL_EXIT_AFTER_THREAT",
+      "timeWindow": "HypothesisTimeWindow.Minutes10"
+    },
+
+    {
+      "name": "MEMORY_VIOLATION_BLOCKED",
+      "timeWindow": "HypothesisTimeWindow.Hour1"
+    },
+
+    {
+      "name": "MEMORY_MAP_BLOCKED_AFTER_THREAT",
+      "timeWindow": "HypothesisTimeWindow.Minutes15"
+    },
+
+    {
+      "name": "MULTI_HOP_THREAT_EXEC_MEMORY",
+      "timeWindow": "HypothesisTimeWindow.Hour1"
+    }
+  ],
+   "enums": {
+
+    "HypothesisAction": {
+      "Create": "create",
+      "Update": "update",
+      "Close": "close",
+      "Expire": "expire",
+      "Mature": "mature",
+      "Conclude": "conclude"
+    },
+
+    "HypothesisTimeWindow": {
+      "Never": "never",
+      "Minutes10": "10m",
+      "Hour1": "1h",
+      "Day1": "1d"
+    },
+
+    "RelationshipType": {
+      "SignalToHypothesis": "signalToHypothesis",
+      "HypothesisToHypothesis": "hypothesisToHypothesis",
+      "MergeIntoExisting": "mergeIntoExisting",
+      "MergeIntoNew": "mergeIntoNew"
+    },
+
+    "RelationMode": {
+      "ObjectAttribute": "objectAttribute",
+      "ExistingHypothesis": "existingHypothesis",
+      "ExternalDB": "externalDb",
+      "ExternalREST": "externalRest",
+      "ExternalURL": "externalUrl",
+      "ExternalMCP": "externalMcp"
+    },
+
+    "ResourceType": {
+      "File": "file",
+      "Process": "process",
+      "ParentProcess": "parentProcess",
+      "InitiatingProcess": "initiatingProcess",
+      "Host": "host",
+      "Device": "device",
+      "IPAddress": "ipAddress",
+      "URL": "url",
+      "User": "user"
+    }
+  }
+}

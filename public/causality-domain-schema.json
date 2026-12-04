@@ -1,0 +1,442 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://blackberry.platform.schema/causality-domain/v1.0.0",
+  "title": "Causality Domain Model (Merged Best-of-Both)",
+  "description": "Production schema for unified alert, hypothesis, evidence, and validation modeling combining runtime clarity (Diagram 2) with enterprise validation architecture (Diagram 1).",
+  "type": "object",
+  "definitions": {
+    "UUIDv4": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "ISO8601DateTime": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "ISO8601Duration": {
+      "type": "string",
+      "pattern": "^PT([0-9]+H)?([0-9]+M)?([0-9]+S)?$"
+    },
+    "HypothesisState": {
+      "type": "string",
+      "enum": ["PENDING", "ACTIVE", "CONCLUDED", "CANCELLED", "EXPIRED"]
+    },
+    "EvidenceRole": {
+      "type": "string",
+      "enum": ["SEEDS", "SUPPORTS", "STRENGTHENS", "MATURES", "WEAKENS", "CONTRADICTS", "RESOLVES"]
+    },
+    "AlertRelationType": {
+      "type": "string",
+      "enum": ["CORRELATES_WITH", "PRECEDES", "ESCALATES", "SUPPRESSES", "RESOLVES"]
+    },
+    "HypothesisRelationType": {
+      "type": "string",
+      "enum": ["CAUSES", "REINFORCES", "DEPENDS_ON", "SUPPRESSES", "EXPLAINS"]
+    },
+    "ActionVerb": {
+      "type": "string",
+      "enum": ["OPEN", "MATURE", "WAIVE", "CLOSE", "EXPIRE"]
+    },
+    "ValidationMode": {
+      "type": "string",
+      "enum": ["INTERNAL", "EXTERNAL", "HYBRID"]
+    },
+    "ValidationScope": {
+      "type": "string",
+      "enum": ["DEVICE", "TENANT", "CROSS_TENANT", "GLOBAL"]
+    },
+    "ValidationMethod": {
+      "type": "string",
+      "enum": ["DETERMINISTIC", "HEURISTIC", "STATISTICAL"]
+    },
+    "LookupProviderType": {
+      "type": "string",
+      "enum": ["DB", "AI", "REST", "MCP", "EXTERNAL"]
+    },
+    "ResourceKind": {
+      "type": "string",
+      "enum": ["File", "Process", "Memory", "Identity", "Network", "Registry", "Certificate", "Script", "Email", "URL"]
+    },
+    "AlertSchema": {
+      "type": "object",
+      "description": "Versioned schema contract for alert families",
+      "required": ["schema_id", "name", "version", "status"],
+      "properties": {
+        "schema_id": { "$ref": "#/definitions/UUIDv4", "description": "Unique identifier for alert schema" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 256, "description": "Human-readable schema name" },
+        "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$", "description": "Semantic version (major.minor.patch)" },
+        "status": { "type": "string", "enum": ["ACTIVE", "DEPRECATED", "RETIRED"], "description": "Schema lifecycle status" },
+        "owner": { "type": "string", "description": "Team or service owning this schema" },
+        "tags": { "type": "array", "items": { "type": "string" }, "description": "Searchable labels" },
+        "deprecated_at": { "$ref": "#/definitions/ISO8601DateTime" }
+      }
+    },
+    "AlertType": {
+      "type": "object",
+      "description": "Taxonomy node classifying alerts (Execution, Defense, etc.)",
+      "required": ["alert_type_id", "schema_id", "code", "name"],
+      "properties": {
+        "alert_type_id": { "$ref": "#/definitions/UUIDv4" },
+        "schema_id": { "$ref": "#/definitions/UUIDv4", "description": "Reference to parent AlertSchema" },
+        "code": { "type": "string", "pattern": "^[A-Z_]+$", "minLength": 1, "maxLength": 64, "description": "Unique code within schema (e.g., EXECUTION, DEFENSE)" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "description": { "type": "string" },
+        "severity_default": { "type": "string", "enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"] }
+      }
+    },
+    "Alert": {
+      "type": "object",
+      "description": "Concrete alert instance from telemetry/detections",
+      "required": ["alert_id", "alert_type_id", "occurred_at", "tenant_id", "device_id"],
+      "properties": {
+        "alert_id": { "$ref": "#/definitions/UUIDv4" },
+        "alert_type_id": { "$ref": "#/definitions/UUIDv4", "description": "Reference to AlertType" },
+        "occurred_at": { "$ref": "#/definitions/ISO8601DateTime", "description": "When the alert-triggering event occurred" },
+        "ingest_at": { "$ref": "#/definitions/ISO8601DateTime", "description": "When alert was received by platform" },
+        "tenant_id": { "$ref": "#/definitions/UUIDv4" },
+        "device_id": { "$ref": "#/definitions/UUIDv4" },
+        "resource_refs": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/UUIDv4" },
+          "description": "List of Resource IDs impacted by this alert"
+        },
+        "raw_payload_ref": { "type": "string", "description": "Reference to original telemetry blob (S3/blob URL)" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1, "description": "Detection confidence 0-1" }
+      }
+    },
+    "Resource": {
+      "type": "object",
+      "description": "Canonical resource (file/process/memory/identity/network etc.)",
+      "required": ["resource_id", "resource_kind", "tenant_id"],
+      "properties": {
+        "resource_id": { "$ref": "#/definitions/UUIDv4" },
+        "resource_kind": { "$ref": "#/definitions/ResourceKind" },
+        "tenant_id": { "$ref": "#/definitions/UUIDv4" },
+        "file": {
+          "type": "object",
+          "description": "File-specific attributes",
+          "properties": {
+            "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+            "path": { "type": "string" },
+            "name": { "type": "string" },
+            "size": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "process": {
+          "type": "object",
+          "description": "Process-specific attributes",
+          "properties": {
+            "pid": { "type": "integer", "minimum": 1 },
+            "name": { "type": "string" },
+            "command_line": { "type": "string" },
+            "start_time": { "$ref": "#/definitions/ISO8601DateTime" }
+          }
+        },
+        "memory": {
+          "type": "object",
+          "description": "Memory region attributes",
+          "properties": {
+            "region": { "type": "string", "description": "Memory address range (e.g., 0x7fff0000-0x7fff1000)" },
+            "size": { "type": "integer", "minimum": 1 },
+            "permissions": { "type": "string", "enum": ["R", "W", "X", "RW", "RX", "WX", "RWX"] }
+          }
+        },
+        "identity": {
+          "type": "object",
+          "description": "User/identity attributes",
+          "properties": {
+            "user_id": { "type": "string" },
+            "domain": { "type": "string" }
+          }
+        },
+        "network": {
+          "type": "object",
+          "description": "Network endpoint attributes",
+          "properties": {
+            "hostname": { "type": "string" },
+            "ip_address": { "type": "string", "format": "ipv4" },
+            "port": { "type": "integer", "minimum": 1, "maximum": 65535 }
+          }
+        },
+        "hostname": { "type": "string" },
+        "user_id": { "$ref": "#/definitions/UUIDv4", "description": "Associated user resource ID if applicable" }
+      }
+    },
+    "HypothesisDefinition": {
+      "type": "object",
+      "description": "Static rule template (design-time)",
+      "required": ["hypothesis_def_id", "name", "version", "logic_expression", "status"],
+      "properties": {
+        "hypothesis_def_id": { "$ref": "#/definitions/UUIDv4" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+        "logic_expression": { "type": "string", "description": "Causal logic or DSL (e.g., 'file.threat_detected AND (process.opened OR process.loaded)'))" },
+        "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE", "DEPRECATED"] },
+        "mitre_refs": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^T[0-9]{4}(\\.[0-9]{3})?$" },
+          "description": "MITRE ATT&CK technique references"
+        },
+        "risk_score_default": { "type": "number", "minimum": 0, "maximum": 100 }
+      }
+    },
+    "HypothesisInstance": {
+      "type": "object",
+      "description": "Runtime hypothesis on specific context",
+      "required": ["hypothesis_inst_id", "hypothesis_def_id", "tenant_id", "state", "opened_at"],
+      "properties": {
+        "hypothesis_inst_id": { "$ref": "#/definitions/UUIDv4" },
+        "hypothesis_def_id": { "$ref": "#/definitions/UUIDv4", "description": "Reference to template definition" },
+        "tenant_id": { "$ref": "#/definitions/UUIDv4" },
+        "state": { "$ref": "#/definitions/HypothesisState" },
+        "opened_at": { "$ref": "#/definitions/ISO8601DateTime" },
+        "priority": { "type": "string", "enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW"] },
+        "context_json": {
+          "type": "object",
+          "description": "Arbitrary context specific to this hypothesis instance (device_id, user_id, etc.)"
+        },
+        "concluded_at": { "$ref": "#/definitions/ISO8601DateTime" },
+        "conclusion_reason": { "type": "string", "description": "Why hypothesis was concluded/cancelled/expired" }
+      }
+    },
+    "HypothesisResourceBinding": {
+      "type": "object",
+      "description": "M:N binding between hypothesis instance and impacted resources",
+      "required": ["binding_id", "hypothesis_inst_id", "resource_id"],
+      "properties": {
+        "binding_id": { "$ref": "#/definitions/UUIDv4" },
+        "hypothesis_inst_id": { "$ref": "#/definitions/UUIDv4" },
+        "resource_id": { "$ref": "#/definitions/UUIDv4" },
+        "role": { "type": "string", "enum": ["PRIMARY", "SECONDARY", "IMPACTED", "RELATED"] },
+        "is_primary": { "type": "boolean" },
+        "first_seen_at": { "$ref": "#/definitions/ISO8601DateTime" },
+        "last_seen_at": { "$ref": "#/definitions/ISO8601DateTime" }
+      }
+    },
+    "DetectionEvent": {
+      "type": "object",
+      "description": "Atomic detection signal/event that can seed evidence",
+      "required": ["event_id", "event_type", "event_time", "tenant_id"],
+      "properties": {
+        "event_id": { "$ref": "#/definitions/UUIDv4" },
+        "event_type": { "type": "string", "minLength": 1, "maxLength": 128, "description": "Event classification (e.g., file.created, process.spawned, memory.violation)" },
+        "event_time": { "$ref": "#/definitions/ISO8601DateTime", "description": "When event occurred" },
+        "ingest_time": { "$ref": "#/definitions/ISO8601DateTime", "description": "When event was ingested" },
+        "tenant_id": { "$ref": "#/definitions/UUIDv4" },
+        "source_system": { "type": "string", "description": "System generating the event (e.g., EDR, SIEM)" },
+        "raw_event_ref": { "type": "string", "description": "Reference to original event blob" }
+      }
+    },
+    "Evidence": {
+      "type": "object",
+      "description": "Explainable support/contradiction record for alert/hypothesis",
+      "required": ["evidence_id", "event_id", "role", "created_at"],
+      "properties": {
+        "evidence_id": { "$ref": "#/definitions/UUIDv4" },
+        "event_id": { "$ref": "#/definitions/UUIDv4", "description": "Reference to DetectionEvent" },
+        "alert_id": { "$ref": "#/definitions/UUIDv4", "description": "Optional reference to Alert" },
+        "hypothesis_inst_id": { "$ref": "#/definitions/UUIDv4", "description": "Optional reference to HypothesisInstance" },
+        "role": { "$ref": "#/definitions/EvidenceRole" },
+        "weight": { "type": "number", "minimum": 0, "maximum": 1, "description": "Confidence/weight of this evidence 0-1" },
+        "explanation": { "type": "string", "description": "Human-readable explanation of evidence" },
+        "created_at": { "$ref": "#/definitions/ISO8601DateTime" }
+      }
+    },
+    "AlertRelation": {
+      "type": "object",
+      "description": "Directed relation between alerts",
+      "required": ["alert_rel_id", "source_alert_id", "target_alert_id", "relation_type"],
+      "properties": {
+        "alert_rel_id": { "$ref": "#/definitions/UUIDv4" },
+        "source_alert_id": { "$ref": "#/definitions/UUIDv4" },
+        "target_alert_id": { "$ref": "#/definitions/UUIDv4" },
+        "relation_type": { "$ref": "#/definitions/AlertRelationType" },
+        "time_window": { "$ref": "#/definitions/ISO8601Duration", "description": "Optional time constraint for relation validity" },
+        "strength": { "type": "number", "minimum": 0, "maximum": 1, "description": "Confidence in relation 0-1" },
+        "created_by": { "type": "string", "description": "Who/what created this relation (rule ID or ML model)" }
+      }
+    },
+    "HypothesisRelation": {
+      "type": "object",
+      "description": "Directed relation between hypotheses",
+      "required": ["hypo_rel_id", "source_hypothesis_inst_id", "target_hypothesis_inst_id", "relation_type"],
+      "properties": {
+        "hypo_rel_id": { "$ref": "#/definitions/UUIDv4" },
+        "source_hypothesis_inst_id": { "$ref": "#/definitions/UUIDv4" },
+        "target_hypothesis_inst_id": { "$ref": "#/definitions/UUIDv4" },
+        "relation_type": { "$ref": "#/definitions/HypothesisRelationType" },
+        "time_window": { "$ref": "#/definitions/ISO8601Duration" },
+        "strength": { "type": "number", "minimum": 0, "maximum": 1 },
+        "reason": { "type": "string", "description": "Why these hypotheses are related" }
+      }
+    },
+    "ValidationPolicy": {
+      "type": "object",
+      "description": "Validation contract used by relations/evidence (Diagram 1 strength)",
+      "required": ["validation_policy_id", "category_code", "mode", "scope", "method"],
+      "properties": {
+        "validation_policy_id": { "$ref": "#/definitions/UUIDv4" },
+        "category_code": { "type": "string", "pattern": "^VAL_[A-Z]+_[A-Z]+_[A-Z]+_[A-Z0-9_]+$", "description": "Canonical validation category (VAL_INTERNAL_DEVICE_DETERMINISTIC_ID_MATCH)" },
+        "mode": { "$ref": "#/definitions/ValidationMode" },
+        "scope": { "$ref": "#/definitions/ValidationScope" },
+        "method": { "$ref": "#/definitions/ValidationMethod" },
+        "short_name": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "thresholds_json": { "type": "object", "description": "Arbitrary threshold config (e.g., frequency_threshold, baseline_deviation)" },
+        "enabled": { "type": "boolean", "default": true }
+      }
+    },
+    "LookupProviderConfig": {
+      "type": "object",
+      "description": "Concrete lookup backend config (DB, AI, REST, MCP, EXTERNAL)",
+      "required": ["provider_id", "provider_type", "name", "status"],
+      "properties": {
+        "provider_id": { "$ref": "#/definitions/UUIDv4" },
+        "provider_type": { "$ref": "#/definitions/LookupProviderType" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE", "MAINTENANCE"] },
+        "endpoint_ref": { "type": "string", "description": "Connection string or reference (e.g., arn:aws:rds:..., https://...)" },
+        "timeout_ms": { "type": "integer", "minimum": 100, "default": 5000 },
+        "retry_policy": {
+          "type": "object",
+          "properties": {
+            "max_retries": { "type": "integer", "minimum": 0, "default": 3 },
+            "backoff_ms": { "type": "integer", "minimum": 100, "default": 1000 }
+          }
+        }
+      }
+    },
+    "ActionRule": {
+      "type": "object",
+      "description": "Maps evidence/state conditions to actions (OPEN, MATURE, CLOSE, EXPIRE, WAIVE)",
+      "required": ["action_rule_id", "trigger_condition", "action_verb", "target_state"],
+      "properties": {
+        "action_rule_id": { "$ref": "#/definitions/UUIDv4" },
+        "trigger_condition": { "type": "string", "description": "Condition DSL (e.g., 'evidence_role == MATURES AND weight > 0.8')" },
+        "action_verb": { "$ref": "#/definitions/ActionVerb" },
+        "target_state": { "$ref": "#/definitions/HypothesisState" },
+        "context_label": { "type": "string", "description": "Semantic label (e.g., BadProcessExecution, DataHarvestingDetected)" },
+        "cooldown": { "$ref": "#/definitions/ISO8601Duration", "description": "Prevent rapid re-triggering" },
+        "rank": { "type": "integer", "minimum": 1, "description": "Execution priority if multiple rules match" }
+      }
+    },
+    "HypothesisStateTransition": {
+      "type": "object",
+      "description": "Immutable audit of lifecycle transitions",
+      "required": ["transition_id", "hypothesis_inst_id", "from_state", "to_state", "at_time"],
+      "properties": {
+        "transition_id": { "$ref": "#/definitions/UUIDv4" },
+        "hypothesis_inst_id": { "$ref": "#/definitions/UUIDv4" },
+        "from_state": { "$ref": "#/definitions/HypothesisState" },
+        "to_state": { "$ref": "#/definitions/HypothesisState" },
+        "at_time": { "$ref": "#/definitions/ISO8601DateTime" },
+        "action_rule_id": { "$ref": "#/definitions/UUIDv4", "description": "Which rule triggered this transition" },
+        "actor": { "type": "string", "description": "System or user who triggered transition" },
+        "reason": { "type": "string" },
+        "evidence_ids": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/UUIDv4" },
+          "description": "Evidence that contributed to this transition"
+        }
+      }
+    },
+    "Conclusion": {
+      "type": "object",
+      "description": "Case/hypothesis-set level summarization",
+      "required": ["conclusion_id", "tenant_id", "severity", "context_scope", "created_at"],
+      "properties": {
+        "conclusion_id": { "$ref": "#/definitions/UUIDv4" },
+        "tenant_id": { "$ref": "#/definitions/UUIDv4" },
+        "severity": { "type": "string", "enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"] },
+        "context_scope": { "type": "string", "enum": ["DEVICE", "TENANT", "CROSS_TENANT"] },
+        "created_at": { "$ref": "#/definitions/ISO8601DateTime" },
+        "hypothesis_set_id": { "type": "array", "items": { "$ref": "#/definitions/UUIDv4" }, "description": "Group of related hypotheses" },
+        "summary": { "type": "string", "maxLength": 1000 },
+        "recommended_response": { "type": "string", "enum": ["INVESTIGATE", "QUARANTINE", "BLOCK", "MONITOR", "DISMISS"] }
+      }
+    }
+  },
+  "properties": {
+    "alerts": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/Alert" },
+      "description": "Alert instances in this dataset"
+    },
+    "alert_schemas": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/AlertSchema" },
+      "description": "Alert schema definitions"
+    },
+    "alert_types": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/AlertType" },
+      "description": "Alert taxonomy"
+    },
+    "resources": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/Resource" },
+      "description": "Canonical resources"
+    },
+    "hypothesis_definitions": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/HypothesisDefinition" },
+      "description": "Hypothesis templates"
+    },
+    "hypothesis_instances": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/HypothesisInstance" },
+      "description": "Runtime hypothesis instances"
+    },
+    "hypothesis_resource_bindings": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/HypothesisResourceBinding" },
+      "description": "M:N relations between hypotheses and resources"
+    },
+    "detection_events": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/DetectionEvent" },
+      "description": "Atomic detection events"
+    },
+    "evidence": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/Evidence" },
+      "description": "Evidence supporting/contradicting alerts/hypotheses"
+    },
+    "alert_relations": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/AlertRelation" },
+      "description": "Causal edges between alerts"
+    },
+    "hypothesis_relations": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/HypothesisRelation" },
+      "description": "Causal edges between hypotheses"
+    },
+    "validation_policies": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/ValidationPolicy" },
+      "description": "Validation taxonomy and policies"
+    },
+    "lookup_provider_configs": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/LookupProviderConfig" },
+      "description": "External lookup configurations"
+    },
+    "action_rules": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/ActionRule" },
+      "description": "Rules mapping conditions to hypothesis state transitions"
+    },
+    "hypothesis_state_transitions": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/HypothesisStateTransition" },
+      "description": "Immutable audit trail of hypothesis lifecycle"
+    },
+    "conclusions": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/Conclusion" },
+      "description": "Case-level conclusions"
+    }
+  },
+  "additionalProperties": false
+}
+

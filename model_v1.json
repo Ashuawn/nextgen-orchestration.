@@ -1,0 +1,412 @@
+{
+  "$schema": "https://blackberry.platform.schema/causality-domain/v5.0.0",
+  "metadata": {
+    "document_version": "5.0.0",
+    "schema_version": "v5.0.0",
+    "generated_at": "2026-06-29T00:00:00Z",
+    "title": "Causality Domain Model - Definitional Abstract Redesign (v5)",
+    "description": "Definition-first model where relationships are abstract contracts that declare hypothesis creation/update intent and alert-to-hypothesis binding semantics.",
+    "philosophy": "Define what relationships mean and what hypothesis effects they cause, not how engines implement matching.",
+    "source": {
+      "name": "AWN Unified Causality Mapping",
+      "url": "https://internal.example/awn/causality-model",
+      "contact": "detection-platform@blackberry.com"
+    }
+  },
+
+  "namespace_registry": [
+    {
+      "namespace_id": "signal.file",
+      "kind": "signal_type",
+      "description": "File-related alert signals"
+    },
+    {
+      "namespace_id": "signal.process",
+      "kind": "signal_type",
+      "description": "Process-related alert signals"
+    },
+    {
+      "namespace_id": "signal.memory",
+      "kind": "signal_type",
+      "description": "Memory-related alert signals"
+    },
+    {
+      "namespace_id": "hypo.core",
+      "kind": "hypothesis_template",
+      "description": "Core hypothesis templates"
+    },
+    {
+      "namespace_id": "rel.abstract",
+      "kind": "relationship_template",
+      "description": "Abstract relationship contracts"
+    },
+    {
+      "namespace_id": "chain.core",
+      "kind": "chain_template",
+      "description": "Hypothesis chain templates"
+    }
+  ],
+
+  "signal_contract_catalog": [
+    {
+      "signal_contract_id": "sig.file.threat_detected",
+      "namespace": "signal.file",
+      "display_name": "File Threat Detected",
+      "semantic_intent": "Initial suspicious or malicious file signal",
+      "resource_intent": ["File"],
+      "severity_baseline": "HIGH",
+      "signal_role": "ENTRY"
+    },
+    {
+      "signal_contract_id": "sig.process.executed",
+      "namespace": "signal.process",
+      "display_name": "Process Executed",
+      "semantic_intent": "Process lifecycle execution signal",
+      "resource_intent": ["Process"],
+      "severity_baseline": "HIGH",
+      "signal_role": "PROGRESSION"
+    },
+    {
+      "signal_contract_id": "sig.memory.violation",
+      "namespace": "signal.memory",
+      "display_name": "Memory Violation",
+      "semantic_intent": "Potential exploit or memory abuse signal",
+      "resource_intent": ["Memory", "Process"],
+      "severity_baseline": "CRITICAL",
+      "signal_role": "CONCLUSIVE"
+    }
+  ],
+
+  "hypothesis_template_catalog": [
+    {
+      "hypothesis_template_id": "hypo.file_threat",
+      "namespace": "hypo.core",
+      "display_name": "File Threat Hypothesis",
+      "hypothesis_kind": "OBSERVATION",
+      "definition": "A file is assessed as potentially malicious.",
+      "entry_signal_contracts": ["sig.file.threat_detected"],
+      "state_model": {
+        "states": ["DETECTED", "CONFIRMED", "ESCALATED", "MITIGATED"],
+        "terminal_states": ["MITIGATED", "FALSE_POSITIVE"]
+      },
+      "identity_contract": {
+        "entity_keys": ["tenant_id", "device_id", "file.sha256", "file.path"],
+        "dedup_window": "PT1H"
+      }
+    },
+    {
+      "hypothesis_template_id": "hypo.file_process_execution",
+      "namespace": "hypo.core",
+      "display_name": "File-to-Process Execution Hypothesis",
+      "hypothesis_kind": "BINDING",
+      "definition": "A flagged file is observed in process execution context.",
+      "entry_signal_contracts": ["sig.process.executed"],
+      "prerequisite_hypotheses": ["hypo.file_threat"],
+      "state_model": {
+        "states": ["EXECUTION_OBSERVED", "PROCESS_ACTIVE", "PROCESS_TERMINATED"],
+        "terminal_states": ["PROCESS_TERMINATED"]
+      },
+      "identity_contract": {
+        "entity_keys": ["tenant_id", "device_id", "file.sha256", "process.pid", "process.start_time"],
+        "dedup_window": "PT1H"
+      }
+    },
+    {
+      "hypothesis_template_id": "hypo.memory_exploitation",
+      "namespace": "hypo.core",
+      "display_name": "Memory Exploitation Hypothesis",
+      "hypothesis_kind": "BINDING",
+      "definition": "Memory behavior indicates likely exploit activity tied to file/process context.",
+      "entry_signal_contracts": ["sig.memory.violation"],
+      "prerequisite_hypotheses": ["hypo.file_threat", "hypo.file_process_execution"],
+      "state_model": {
+        "states": ["VIOLATION_DETECTED", "VIOLATION_CONFIRMED", "VIOLATION_BLOCKED"],
+        "terminal_states": ["VIOLATION_BLOCKED", "VIOLATION_CLOSED"]
+      },
+      "identity_contract": {
+        "entity_keys": ["tenant_id", "device_id", "process.pid", "memory.violation_type"],
+        "dedup_window": "PT30M"
+      }
+    },
+    {
+      "hypothesis_template_id": "hypo.kill_chain_confirmed",
+      "namespace": "hypo.core",
+      "display_name": "Kill-Chain Confirmed Hypothesis",
+      "hypothesis_kind": "CHAIN_CONCLUSION",
+      "definition": "A complete multi-hop pattern is observed: file threat -> process execution -> memory violation.",
+      "entry_signal_contracts": ["sig.memory.violation"],
+      "prerequisite_hypotheses": ["hypo.file_threat", "hypo.file_process_execution", "hypo.memory_exploitation"],
+      "state_model": {
+        "states": ["CHAIN_DETECTED", "CHAIN_CONFIRMED", "INCIDENT_DECLARED"],
+        "terminal_states": ["INCIDENT_DECLARED"]
+      },
+      "identity_contract": {
+        "entity_keys": ["tenant_id", "device_id", "file.sha256", "process.pid"],
+        "dedup_window": "PT4H"
+      }
+    }
+  ],
+
+  "relationship_contract_model": {
+    "relationship_types": [
+      {
+        "type_id": "REL_ALERT_TO_HYPOTHESIS",
+        "description": "Binds one or more alert signals to a hypothesis template.",
+        "supports_hypothesis_effects": ["CREATE_IF_ABSENT", "UPDATE_IF_PRESENT", "PROMOTE_STATE"]
+      },
+      {
+        "type_id": "REL_HYPOTHESIS_TO_HYPOTHESIS",
+        "description": "Transitions or links one hypothesis template to another.",
+        "supports_hypothesis_effects": ["CREATE_TARGET", "UPDATE_SOURCE", "INCREASE_CONFIDENCE"]
+      },
+      {
+        "type_id": "REL_CHAIN_COMPLETION",
+        "description": "Concludes a chain when required hypotheses are satisfied.",
+        "supports_hypothesis_effects": ["CREATE_CHAIN_CONCLUSION", "PROMOTE_ALL_CONTEXT"]
+      }
+    ],
+
+    "relationship_templates": [
+      {
+        "relationship_template_id": "rel.alert.file_threat_seed",
+        "namespace": "rel.abstract",
+        "display_name": "Seed File Threat Hypothesis",
+        "relationship_type": "REL_ALERT_TO_HYPOTHESIS",
+        "semantic_category": "SEEDING",
+        "supports_chains": ["chain.file_process_memory", "chain.file_memory_only"],
+        "source_selector": {
+          "source_kind": "SIGNAL_CONTRACT",
+          "source_ids": ["sig.file.threat_detected"]
+        },
+        "target_selector": {
+          "target_kind": "HYPOTHESIS_TEMPLATE",
+          "target_ids": ["hypo.file_threat"]
+        },
+        "alert_hypothesis_binding": {
+          "binding_scope": "ONE_TO_ONE_OR_ONE_TO_MANY",
+          "binding_keys": ["tenant_id", "device_id", "file.sha256"],
+          "temporal_scope": "PT1H",
+          "binding_role": "SEED"
+        },
+        "hypothesis_effects": [
+          {
+            "effect": "CREATE_IF_ABSENT",
+            "hypothesis_template_id": "hypo.file_threat",
+            "target_state": "DETECTED"
+          },
+          {
+            "effect": "UPDATE_IF_PRESENT",
+            "hypothesis_template_id": "hypo.file_threat",
+            "target_state": "CONFIRMED"
+          }
+        ],
+        "confidence_intent": {
+          "propagation_model": "SEED_BASED",
+          "default_adjustment": "+0.00"
+        }
+      },
+
+      {
+        "relationship_template_id": "rel.alert_to_hypo.file_process_progression",
+        "namespace": "rel.abstract",
+        "display_name": "Progress File Threat into Process Execution Hypothesis",
+        "relationship_type": "REL_HYPOTHESIS_TO_HYPOTHESIS",
+        "semantic_category": "PROGRESSION",
+        "supports_chains": ["chain.file_process_memory", "chain.file_process_only"],
+        "source_selector": {
+          "source_kind": "COMPOSITE",
+          "requires_hypotheses": ["hypo.file_threat"],
+          "requires_signals": ["sig.process.executed"]
+        },
+        "target_selector": {
+          "target_kind": "HYPOTHESIS_TEMPLATE",
+          "target_ids": ["hypo.file_process_execution"]
+        },
+        "alert_hypothesis_binding": {
+          "binding_scope": "MANY_TO_ONE_CONTEXT",
+          "binding_keys": ["tenant_id", "device_id", "file.sha256", "process.pid"],
+          "temporal_scope": "PT1H",
+          "binding_role": "PROGRESSION"
+        },
+        "hypothesis_effects": [
+          {
+            "effect": "CREATE_TARGET",
+            "hypothesis_template_id": "hypo.file_process_execution",
+            "target_state": "EXECUTION_OBSERVED"
+          },
+          {
+            "effect": "UPDATE_SOURCE",
+            "hypothesis_template_id": "hypo.file_threat",
+            "target_state": "ESCALATED"
+          },
+          {
+            "effect": "INCREASE_CONFIDENCE",
+            "hypothesis_template_id": "hypo.file_process_execution",
+            "adjustment": "+0.15"
+          }
+        ],
+        "confidence_intent": {
+          "propagation_model": "SOURCE_AND_SIGNAL_COMPOSITE",
+          "expression": "source_confidence + signal_weight"
+        }
+      },
+
+      {
+        "relationship_template_id": "rel.alert_to_hypo.memory_progression",
+        "namespace": "rel.abstract",
+        "display_name": "Progress into Memory Exploitation Hypothesis",
+        "relationship_type": "REL_HYPOTHESIS_TO_HYPOTHESIS",
+        "semantic_category": "PROGRESSION",
+        "supports_chains": ["chain.file_process_memory", "chain.file_memory_only"],
+        "source_selector": {
+          "source_kind": "COMPOSITE",
+          "requires_any_hypotheses": ["hypo.file_threat", "hypo.file_process_execution"],
+          "requires_signals": ["sig.memory.violation"]
+        },
+        "target_selector": {
+          "target_kind": "HYPOTHESIS_TEMPLATE",
+          "target_ids": ["hypo.memory_exploitation"]
+        },
+        "alert_hypothesis_binding": {
+          "binding_scope": "MANY_TO_ONE_CONTEXT",
+          "binding_keys": ["tenant_id", "device_id", "process.pid", "file.sha256"],
+          "temporal_scope": "PT30M",
+          "binding_role": "PROGRESSION"
+        },
+        "hypothesis_effects": [
+          {
+            "effect": "CREATE_TARGET",
+            "hypothesis_template_id": "hypo.memory_exploitation",
+            "target_state": "VIOLATION_DETECTED"
+          },
+          {
+            "effect": "UPDATE_SOURCE",
+            "hypothesis_template_id": "hypo.file_process_execution",
+            "target_state": "PROCESS_ACTIVE"
+          },
+          {
+            "effect": "INCREASE_CONFIDENCE",
+            "hypothesis_template_id": "hypo.memory_exploitation",
+            "adjustment": "+0.20"
+          }
+        ],
+        "confidence_intent": {
+          "propagation_model": "CONCLUSIVE_SIGNAL_WEIGHTED",
+          "expression": "max(source_confidence, signal_weight)"
+        }
+      },
+
+      {
+        "relationship_template_id": "rel.chain_completion.kill_chain",
+        "namespace": "rel.abstract",
+        "display_name": "Complete Multi-Hop Kill Chain",
+        "relationship_type": "REL_CHAIN_COMPLETION",
+        "semantic_category": "CHAIN_CONCLUSION",
+        "supports_chains": ["chain.file_process_memory"],
+        "source_selector": {
+          "source_kind": "HYPOTHESIS_SET",
+          "requires_all_hypotheses": [
+            "hypo.file_threat",
+            "hypo.file_process_execution",
+            "hypo.memory_exploitation"
+          ]
+        },
+        "target_selector": {
+          "target_kind": "HYPOTHESIS_TEMPLATE",
+          "target_ids": ["hypo.kill_chain_confirmed"]
+        },
+        "alert_hypothesis_binding": {
+          "binding_scope": "CHAIN_CONTEXT",
+          "binding_keys": ["tenant_id", "device_id", "file.sha256", "process.pid"],
+          "temporal_scope": "PT4H",
+          "binding_role": "CONCLUSION"
+        },
+        "hypothesis_effects": [
+          {
+            "effect": "CREATE_CHAIN_CONCLUSION",
+            "hypothesis_template_id": "hypo.kill_chain_confirmed",
+            "target_state": "CHAIN_CONFIRMED"
+          },
+          {
+            "effect": "PROMOTE_ALL_CONTEXT",
+            "source_hypothesis_template_ids": [
+              "hypo.file_threat",
+              "hypo.file_process_execution",
+              "hypo.memory_exploitation"
+            ],
+            "target_state": "INCIDENT_CONTEXT"
+          }
+        ],
+        "confidence_intent": {
+          "propagation_model": "MIN_OF_SOURCES_WITH_CONCLUSION_BOOST",
+          "expression": "min(source_confidences) + 0.05"
+        }
+      }
+    ]
+  },
+
+  "chain_template_catalog": [
+    {
+      "chain_template_id": "chain.file_process_only",
+      "namespace": "chain.core",
+      "display_name": "File to Process Chain",
+      "description": "Supports threat file detection and execution progression.",
+      "node_hypothesis_templates": [
+        "hypo.file_threat",
+        "hypo.file_process_execution"
+      ],
+      "edge_relationship_templates": [
+        "rel.alert.file_threat_seed",
+        "rel.alert_to_hypo.file_process_progression"
+      ],
+      "completion_policy": {
+        "requires_relationships": ["rel.alert_to_hypo.file_process_progression"],
+        "final_hypothesis": "hypo.file_process_execution"
+      }
+    },
+    {
+      "chain_template_id": "chain.file_memory_only",
+      "namespace": "chain.core",
+      "display_name": "File to Memory Chain",
+      "description": "Supports threat file detection and memory exploitation progression.",
+      "node_hypothesis_templates": [
+        "hypo.file_threat",
+        "hypo.memory_exploitation"
+      ],
+      "edge_relationship_templates": [
+        "rel.alert.file_threat_seed",
+        "rel.alert_to_hypo.memory_progression"
+      ],
+      "completion_policy": {
+        "requires_relationships": ["rel.alert_to_hypo.memory_progression"],
+        "final_hypothesis": "hypo.memory_exploitation"
+      }
+    },
+    {
+      "chain_template_id": "chain.file_process_memory",
+      "namespace": "chain.core",
+      "display_name": "File to Process to Memory Chain",
+      "description": "Multi-hop chain supporting kill-chain conclusion.",
+      "node_hypothesis_templates": [
+        "hypo.file_threat",
+        "hypo.file_process_execution",
+        "hypo.memory_exploitation",
+        "hypo.kill_chain_confirmed"
+      ],
+      "edge_relationship_templates": [
+        "rel.alert.file_threat_seed",
+        "rel.alert_to_hypo.file_process_progression",
+        "rel.alert_to_hypo.memory_progression",
+        "rel.chain_completion.kill_chain"
+      ],
+      "completion_policy": {
+        "requires_relationships": [
+          "rel.alert_to_hypo.file_process_progression", 
+          "rel.alert_to_hypo.memory_progression",
+          "rel.chain_completion.kill_chain"
+        ],
+        "final_hypothesis": "hypo.kill_chain_confirmed"
+      }
+    }
+  ]
+}
